@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartPlant Care</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="login" class="login" hidden>
+  <form id="loginForm" class="login-box" autocomplete="off">
+    <h1>SmartPlant Care</h1>
+    <p>Masukkan kunci akses dashboard.</p>
+    <label for="keyInput">Kunci akses</label>
+    <input id="keyInput" type="password" required autocomplete="current-password">
+    <p id="loginErr" class="err" role="alert" hidden>Kunci akses salah.</p>
+    <button class="btn primary" type="submit">Masuk</button>
+  </form>
+</div>
+
+<header class="top">
+  <div>
+    <h1>SmartPlant Care</h1>
+    <p id="plantName" class="sub">plant01</p>
+  </div>
+  <div id="conn" class="conn" role="status">
+    <span class="dot"></span><span id="connText">Menghubungkan…</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="soilTitle">
+    <div class="gauge-wrap">
+      <svg id="gauge" viewBox="0 0 175 360" role="img" aria-label="Kelembapan tanah"></svg>
+    </div>
+    <div class="hero-text">
+      <h2 id="soilTitle">Kelembapan tanah</h2>
+      <p class="big"><span id="soilVal">--</span><span class="unit">%</span></p>
+      <p id="verdict" class="verdict">Menunggu data…</p>
+      <p id="updated" class="sub"></p>
+
+      <div class="controls">
+        <div class="row">
+          <label for="dur">Lama siram (detik)</label>
+          <input id="dur" type="number" min="1" max="30" value="5" inputmode="numeric">
+          <button id="btnWater" class="btn primary">Siram sekarang</button>
+        </div>
+        <p id="waterHint" class="hint" hidden></p>
+        <div class="row">
+          <span class="lbl">Mode</span>
+          <div class="seg" role="group" aria-label="Mode penyiraman">
+            <button id="modeAuto" class="seg-btn" data-mode="auto">Otomatis</button>
+            <button id="modeManual" class="seg-btn" data-mode="manual">Manual</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="readings" aria-label="Kondisi sekitar tanaman">
+    <div class="reading"><span class="k">Suhu udara</span><span class="v"><b id="tempVal">--</b> °C</span></div>
+    <div class="reading"><span class="k">Kelembapan udara</span><span class="v"><b id="humVal">--</b> %</span></div>
+    <div class="reading"><span class="k">Cahaya</span><span class="v"><b id="lightVal">--</b> lux</span><span id="lightNote" class="note"></span></div>
+    <div class="reading"><span class="k">Air di tandon</span><span class="v"><b id="tankVal">--</b></span>
+      <div class="bar"><i id="tankBar"></i></div>
+    </div>
+    <div class="reading"><span class="k">Pompa</span><span class="v"><b id="pumpVal">--</b></span></div>
+  </section>
+
+  <section class="panel" aria-labelledby="trendTitle">
+    <div class="panel-head">
+      <h2 id="trendTitle">Tren kondisi</h2>
+      <div class="tools">
+        <div class="seg" role="group" aria-label="Data yang ditampilkan" id="metricSeg">
+          <button class="seg-btn on" data-metric="soil">Tanah</button>
+          <button class="seg-btn" data-metric="temp">Suhu</button>
+          <button class="seg-btn" data-metric="hum">Udara</button>
+          <button class="seg-btn" data-metric="light">Cahaya</button>
+        </div>
+        <div class="seg" role="group" aria-label="Rentang waktu" id="rangeSeg">
+          <button class="seg-btn on" data-range="60">1 jam</button>
+          <button class="seg-btn" data-range="360">6 jam</button>
+          <button class="seg-btn" data-range="1440">24 jam</button>
+        </div>
+      </div>
+    </div>
+    <div id="chart" class="chart"></div>
+  </section>
+
+  <div class="two">
+    <section class="panel" aria-labelledby="histTitle">
+      <h2 id="histTitle">Riwayat siram</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Waktu</th><th>Pemicu</th><th>Durasi</th><th>Tanah</th></tr></thead>
+          <tbody id="histBody"><tr><td colspan="4" class="empty">Belum ada penyiraman.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="alertTitle">
+      <h2 id="alertTitle">Peringatan</h2>
+      <ul id="alertList" class="alerts"><li class="empty">Belum ada peringatan.</li></ul>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="setTitle">
+    <h2 id="setTitle">Pengaturan ambang</h2>
+    <form id="setForm" class="setform">
+      <div class="field">
+        <label for="sLow">Mulai siram jika tanah di bawah (%)</label>
+        <input id="sLow" type="number" min="1" max="99" required>
+      </div>
+      <div class="field">
+        <label for="sCrit">Batas kritis, siram darurat (%)</label>
+        <input id="sCrit" type="number" min="1" max="99" required>
+      </div>
+      <div class="field">
+        <label for="sTarget">Berhenti siram saat tanah mencapai (%)</label>
+        <input id="sTarget" type="number" min="1" max="100" required>
+      </div>
+      <div class="field">
+        <label for="sProfile">Profil tanaman</label>
+        <select id="sProfile"></select>
+      </div>
+      <p id="setErr" class="err" role="alert" hidden></p>
+      <button class="btn" type="submit">Simpan pengaturan</button>
+    </form>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -17,3 +17,13 @@ Sistem monitoring dan penyiraman tanaman otomatis berbasis konteks (ESP32, MQTT,
     cp backend/.env.example backend/.env
     cd backend && python -m venv .venv && source .venv/bin/activate
     pip install -r requirements.txt
+
+## Dashboard, bot Telegram, dan mode simulasi
+
+Isi `backend/.env` (`API_KEY`, `TELEGRAM_TOKEN`, `ALLOWED_CHAT_IDS`). Chat ID didapat dengan mengirim `/id` ke bot.
+
+    cd backend
+    python ../scripts/mock_api.py     # API tiruan + dashboard di http://127.0.0.1:8000
+    python -m app.bot                 # bot Telegram (terminal lain)
+
+`mock_api.py` dipakai selama backend asli belum selesai. Kontrak endpoint: `docs/api-contract.md`.
