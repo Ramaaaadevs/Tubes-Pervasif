@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartPlantCare — Rakit Ulang Cepat dari 0 (Mode Ringkas Demo)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --card-hover: #263549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) minmax(370px, 1fr);
+      height: 100dvh;
+      width: 100%;
+    }
+    @media (max-width: 960px) {
+      html, body { overflow: auto; }
+      .app { grid-template-columns: 1fr; grid-template-rows: 52vh auto; height: auto; }
+    }
+    .stage-wrap {
+      position: relative;
+      background: radial-gradient(circle at 50% 40%, #1e293b 0%, #090d16 86%);
+      overflow: hidden;
+    }
+    #canvas3d { display: block; width: 100%; height: 100%; }
+    #labels-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #475569;
+      color: #f8fafc;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .label-3d.active {
+      border-color: var(--amber);
+      background: rgba(120, 53, 15, 0.95);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+    }
+    .topbar {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      pointer-events: none; z-index: 10;
+    }
+    .topbar > * { pointer-events: auto; }
+    .pill {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn {
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--card-hover); border-color: #64748b; }
+    .btn.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: #e0f2fe; }
+    .bottombar {
+      position: absolute; bottom: 12px; left: 12px; right: 12px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      pointer-events: none; z-index: 10;
+    }
+    .bottombar > * { pointer-events: auto; }
+    .cam-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .hint {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .panel {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #0f172a;
+    }
+    .panel-head h1 { font-size: 15.5px; font-weight: 700; }
+    .panel-head p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .step-nav {
+      display: flex; flex-wrap: wrap; gap: 5px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.65);
+    }
+    .step-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .step-btn.done { border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0; }
+    .step-btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #ffffff; }
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 2px 9px;
+      margin-bottom: 6px;
+    }
+    .card h2 { font-size: 15px; margin-bottom: 5px; }
+    .card p { font-size: 12.8px; color: #cbd5e1; }
+    .wire-item {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(51, 65, 85, 0.75);
+      margin-top: 6px;
+      font-size: 12.5px;
+    }
+    .swatch {
+      width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; margin-top: 4px;
+      border: 1px solid rgba(255,255,255,0.45);
+    }
+    .tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 4px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+    .alert {
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      border: 1px solid;
+    }
+    .alert-warn { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+    .alert-ok { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0; }
+    .alert-danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.5); color: #fecaca; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: rgba(15, 23, 42, 0.88);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #fde047;
+      font-size: 11.5px;
+    }
+    ol.steps { padding-left: 18px; font-size: 12.8px; color: #e2e8f0; }
+    ol.steps li { margin-bottom: 7px; }
+    .footer-nav {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="stage-wrap">
+      <canvas id="canvas3d"></canvas>
+      <div id="labels-layer"></div>
+
+      <div class="topbar">
+        <div class="pill">
+          <span class="dot"></span>
+          <div>
+            <div style="font-size:13px;font-weight:700;">Rakit Ulang Cepat dari 0 (Demo UAS)</div>
+            <div style="font-size:11px;color:var(--muted);" id="top-sub">Langkah 0/5 • Papan Kosong</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn active" id="btn-prog" aria-pressed="true">Mode Bertahap</button>
+          <button type="button" class="btn" id="btn-opt-sensors" aria-pressed="false">+ Soil &amp; DHT22 (Opsional)</button>
+          <button type="button" class="btn active" id="btn-labels" aria-pressed="true">Label 3D</button>
+        </div>
+      </div>
+
+      <div class="bottombar">
+        <div class="cam-group">
+          <button type="button" class="btn" data-cam="all">Semua Meja</button>
+          <button type="button" class="btn" data-cam="power">JUMP &amp; GND</button>
+          <button type="button" class="btn" data-cam="ldr">LDR (D35)</button>
+          <button type="button" class="btn" data-cam="relay">Relay 5V (D26)</button>
+          <button type="button" class="btn" data-cam="hc">HC-SR04 + 3× 1kΩ</button>
+        </div>
+        <div class="hint">Drag kiri: Putar • Drag kanan / Shift: Geser • Scroll: Zoom</div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <h1>Rakit Bersih dari 0 (Tanpa LCD / LED Kuning)</h1>
+        <p>Kabel baru pada langkah aktif akan <strong>menyala berkedip</strong></p>
+      </div>
+
+      <div class="step-nav" id="step-nav"></div>
+      <div class="panel-body" id="panel-body"></div>
+
+      <div class="footer-nav">
+        <button type="button" class="btn" id="btn-prev">← Sebelumnya</button>
+        <span style="font-size:12px;color:var(--muted);" id="step-count">0 / 5</span>
+        <button type="button" class="btn active" id="btn-next">Langkah Berikutnya →</button>
+      </div>
+    </aside>
+  </div>
+
+  <script src="./three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"><\/script>');
+    }
+  </script>
+  <script>
+  (() => {
+    // =========================================================================
+    // CLEAN FROM-ZERO STEPS (LEAN DEMO BUILD: 15 JUMPER WIRES TOTAL!)
+    // =========================================================================
+    const BASE_STEPS = [
+      {
+        id: 0,
+        tab: "0. Kosongkan",
+        badge: "Langkah 0 • Mulai Bersih dari Nol",
+        title: "Cabut USB & Kosongkan Semua Kabel di ESP32 dan Breadboard",
+        summary: "Kita hanya memasang komponen fisik yang sehat & wajib untuk demo: ESP32 + LDR (cahaya) + Relay 5V (pompa) + HC-SR04 (level tandon). Tanpa LCD & tanpa LED kuning!",
+        cam: { target: [1.0, 0.8, 0.4], spherical: [21, 0.72, 0.10] },
+        focus: ["esp32", "bb"],
+        alert: {
+          type: "ok",
+          text: "Total cuma 15 helai kabel jumper & 3 resistor 1 kΩ! Setiap kali klik 'Langkah Berikutnya →', hanya kabel di langkah itu yang muncul dan berkedip."
+        },
+        wires: [],
+        instructions: [
+          "PASTIKAN KABEL USB LAPTOP & ADAPTOR POMPA DICABUT DULU sebelum mulai menancapkan kabel.",
+          "Cabut semua kabel lama dari ESP32 Expansion Board dan Breadboard sampai bersih seperti gambar 3D di kiri.",
+          "Posisikan ESP32 di kiri (port USB-C & Micro-USB menghadap ke BAWAH/DEPAN) dan Breadboard di kanan (angka 0, 5, 10..60 di ATAS; angka terbalik 60, 55, 50..0 di BAWAH)."
+        ]
+      },
+      {
+        id: 1,
+        tab: "1. Daya (4)",
+        badge: "Langkah 1 • Fondasi Listrik (4 Kabel)",
+        title: "Pasang 3,3V, 5V (dari JUMP 1×3) & GND ke Breadboard",
+        summary: "Ingat tata letak breadboardmu: baik di ATAS maupun di BAWAH, garis MERAH (+) selalu di ATAS dan garis BIRU (-) selalu di BAWAH.",
+        cam: { target: [-1.5, 0.8, 1.2], spherical: [13.5, 0.64, 0.12] },
+        focus: ["esp32", "bb"],
+        alert: {
+          type: "danger",
+          text: "Header JUMP 1×3 (tepat di atas USB-C): jarum KIRI = 5V, jarum TENGAH = V (biarkan kosong!), jarum KANAN = 3.3V. Kotak GND kiri bawah: pakai baris DEPAN (luar, tepat di atas tulisan GND)."
+        },
+        wires: [
+          { tag: "F-M", color: "#ef4444", text: "JUMP 3.3V (jarum paling KANAN JUMP) → Rel MERAH (+) ATAS Breadboard (baris paling atas)" },
+          { tag: "F-M", color: "#f97316", text: "JUMP 5V (jarum paling KIRI JUMP) → Rel MERAH (+) BAWAH Breadboard (baris dalam di bawah angka 60..0)" },
+          { tag: "F-M", color: "#334155", text: "Kotak GND (baris DEPAN/LUAR) → Rel BIRU (-) ATAS Breadboard" },
+          { tag: "M-M", color: "#334155", text: "Jumper penghubung: Rel BIRU (-) ATAS → Rel BIRU (-) BAWAH (baris paling pinggir bawah)" }
+        ],
+        instructions: [
+          "Ambil 1 kabel F-M: ujung Female ke jarum KANAN JUMP (3.3V) → ujung Male ke Rel MERAH (+) ATAS breadboard.",
+          "Ambil 1 kabel F-M: ujung Female ke jarum KIRI JUMP (5V) → ujung Male ke Rel MERAH (+) BAWAH breadboard (baris merah di bawah angka 60..0).",
+          "Ambil 1 kabel F-M: ujung Female ke baris DEPAN kotak GND → ujung Male ke Rel BIRU (-) ATAS breadboard.",
+          "Ambil 1 kabel M-M: hubungkan Rel BIRU (-) ATAS ke Rel BIRU (-) paling pinggir BAWAH supaya semua GND menyatu."
+        ]
+      },
+      {
+        id: 2,
+        tab: "2. LDR (3)",
+        badge: "Langkah 2 • Sensor Cahaya Fisik (3 Kabel)",
+        title: "Colok Modul LDR 4-Pin ke Rel Atas (3,3V) & Pin D35",
+        summary: "Sensor ini sudah terbukti 100% hidup di mejamu (raw ~1600–2020) dan akan mendemokan deteksi siang terik secara live saat ditutup tangan / disenter!",
+        cam: { target: [0.5, 0.9, 1.5], spherical: [14.5, 0.68, 0.14] },
+        focus: ["ldr", "esp32", "bb"],
+        alert: {
+          type: "ok",
+          text: "Semua pin GPIO di ESP32 wajib dicolok ke jarum BARIS PALING LUAR (S, paling dekat tulisan D35) — jangan baris dalam (V)!"
+        },
+        wires: [
+          { tag: "F-M", color: "#ef4444", text: "Pin VCC LDR → Rel MERAH (+) ATAS Breadboard (3,3V)" },
+          { tag: "F-M", color: "#334155", text: "Pin GND LDR → Rel BIRU (-) ATAS Breadboard (GND)" },
+          { tag: "F-F", color: "#a855f7", text: "Pin AO LDR → Jarum D35 ESP32 (kiri, baris paling LUAR / S)" }
+        ],
+        instructions: [
+          "Lihat tulisan di modul LDR biru: VCC, GND, DO, AO (pin DO dikosongkan).",
+          "Pasang VCC LDR → Rel MERAH (+) ATAS (3,3V), dan GND LDR → Rel BIRU (-) ATAS (GND).",
+          "Pasang AO LDR → jarum D35 di sisi kiri ESP32 (baris paling LUAR dekat tulisan D35)."
+        ]
+      },
+      {
+        id: 3,
+        tab: "3. Relay + LED",
+        badge: "Langkah 3 • Aktuator Penyiraman (3 Kabel)",
+        title: "Relay 5V + LED Kuning Seri (55f/55h ↔ 50h/50f) → D26",
+        summary: "Orientasi Relay fisikmu (baut biru di bawah): Lampu MERAH (PWR) di KIRI = pin IN | TENGAH = pin GND | Lampu HIJAU (SW) di KANAN = pin VCC.",
+        cam: { target: [-3.2, 0.8, 3.0], spherical: [12.5, 0.64, 0.08] },
+        focus: ["relay", "esp32", "bb"],
+        alert: {
+          type: "warn",
+          text: "JANGAN TERBALIK: IN ada di KIRI (sebelah lampu merah), GND di TENGAH, VCC ada di KANAN (sebelah lampu hijau)!"
+        },
+        wires: [
+          { tag: "F-M", color: "#10b981", text: "Pin IN Relay (KIRI, lampu merah) → lubang 55f (ke-7 dari kiri, BAWAH, baris F)" },
+          { tag: "LED", color: "#facc15", text: "LED Kuning: kaki PANJANG (+) → 55h (sekolom 55f) | kaki PENDEK (-) → 50h (ke-12 dari kiri). BUKAN ke rel biru!" },
+          { tag: "F-M", color: "#10b981", text: "Lubang 50f (sekolom kaki pendek LED) → Jarum D26 ESP32 (kiri, baris LUAR / S)" },
+          { tag: "F-M", color: "#334155", text: "Pin GND Relay (TENGAH) → Rel BIRU (-) paling pinggir BAWAH (GND)" },
+          { tag: "F-M", color: "#f97316", text: "Pin VCC Relay (KANAN, sebelah lampu hijau) → Rel MERAH (+) BAWAH (5V)" }
+        ],
+        instructions: [
+          "Hadapkan Relay sehingga 3 baut biru di bawah dan 3 jarum di atas: kiri = lampu merah, kanan = lampu hijau.",
+          "Colok pin IN Relay → lubang 55f (breadboard bawah, lubang ke-7 dari kiri).",
+          "Colok LED kuning: kaki PANJANG di 55h, kaki PENDEK di 50h (ke-12 dari kiri). Keduanya di area F–J, jangan ke rel.",
+          "Dari lubang 50f (satu kolom dgn kaki pendek) tarik kabel ke jarum D26 ESP32 (baris LUAR / S).",
+          "Colok pin GND (tengah) → Rel BIRU (-) paling pinggir BAWAH breadboard.",
+          "Colok pin VCC (kanan, dekat lampu hijau) → Rel MERAH (+) BAWAH breadboard (5V)."
+        ]
+      },
+      {
+        id: 4,
+        tab: "4. HC-SR04 (5)",
+        badge: "Langkah 4 • Sensor Tandon + 3× Resistor 1 kΩ",
+        title: "Pasang 3× Resistor 1 kΩ (Lubang ke-12, 17, 22, 27) & HC-SR04",
+        summary: "Angka cetak 0 di breadboard mulai dari lubang ke-2 dari kiri: 10 = lubang ke-12, 15 = ke-17, 20 = ke-22, 25 = ke-27 dari tepi kiri.",
+        cam: { target: [2.8, 1.0, -1.5], spherical: [11.5, 0.64, 0.06] },
+        focus: ["hc", "res_hc", "esp32", "bb"],
+        alert: {
+          type: "danger",
+          text: "CEK WAJIB: (1) Jumper dari ujung kanan Resistor #3 (25a / ke-27) wajib masuk ke Rel BIRU (-) ATAS, BUKAN Rel Merah! (2) D5 & D18 di sisi kanan ESP32 wajib di baris PALING LUAR (S)!"
+        },
+        wires: [
+          { tag: "3× 1kΩ", color: "#e7cba9", text: "R1: ke-12 (10c) → ke-17 (15c) | R2: ke-17 (15d) → ke-22 (20d) | R3: ke-22 (20b) → ke-27 (25b)" },
+          { tag: "M-M", color: "#334155", text: "Lubang 25a (ke-27 dari kiri, sekolom kaki kanan R3) → Rel BIRU (-) ATAS (GND)" },
+          { tag: "F-F", color: "#eab308", text: "Pin ECHO HC-SR04 → LANGSUNG Jarum D18 kanan ESP32 (baris LUAR / S). TANPA RESISTOR (terbukti jalan)" },
+          { tag: "NOTE", color: "#94a3b8", text: "Resistor 1kΩ TIDAK dipakai untuk HC-SR04 versi 3,3V ini. Cabut semua." },
+          { tag: "F-F", color: "#38bdf8", text: "Pin TRIG HC-SR04 → Jarum D5 kanan ESP32 (baris paling LUAR / S)" },
+          { tag: "F-M", color: "#f97316", text: "Pin VCC HC-SR04 → Rel MERAH (+) ATAS (3,3V) | Pin GND HC-SR04 → Rel BIRU (-) ATAS (GND)" }
+        ],
+        instructions: [
+          "Pasang 3 resistor 1 kΩ di bagian ATAS breadboard: R1 dari lubang ke-12 (10c) ke ke-17 (15c); R2 dari ke-17 (15d) ke ke-22 (20d); R3 dari ke-22 (20b) ke ke-27 (25b).",
+          "Pasang jumper M-M dari lubang ke-27 (25a) lurus ke Rel BIRU (-) ATAS tepat di atasnya.",
+          "Colok ECHO HC-SR04 → lubang ke-12 (10a). Tarik kabel F-M dari lubang ke-17 (15a) → jarum D18 kanan ESP32 (baris paling LUAR / S).",
+          "Colok TRIG HC-SR04 → jarum D5 kanan ESP32 (baris paling LUAR / S).",
+          "Colok VCC HC-SR04 → Rel MERAH (+) BAWAH (5V), dan GND HC-SR04 → Rel BIRU (-) ATAS (GND). Hadapkan 2 tabung HC-SR04 ke ruang terbuka."
+        ]
+      },
+      {
+        id: 5,
+        tab: "5. Uji & Pompa",
+        badge: "Langkah 5 • Tes USB Dulu, Baru Baut Pompa & Adaptor",
+        title: "Colok USB ke Laptop (Tes Klik Relay & Sensor) + Jalur Pompa",
+        summary: "Sampai langkah 4 selesai, colok USB ke laptop dulu (tanpa adaptor pompa) untuk memastikan LDR, HC-SR04, dan bunyi KLIK Relay normal 100%!",
+        cam: { target: [-4.5, 0.9, 5.2], spherical: [11.5, 0.68, 0.12] },
+        focus: ["relay", "pump", "esp32"],
+        alert: {
+          type: "ok",
+          text: "Setelah USB dicolok: lampu merah RPW-LED di ESP32 & lampu merah PWR di kiri Relay harus langsung menyala. Ketik 'tes' di chat agar saya cek semua pembacaan & bunyi klik Relay!"
+        },
+        wires: [
+          { tag: "M-M", color: "#dc2626", text: "Baut (+) Jack Adaptor 5V → Baut TENGAH (COM) Relay biru" },
+          { tag: "KAWAT", color: "#f43f5e", text: "Kabel Merah (+) Pompa Celup → Baut KIRI (NO / Normally Open) Relay biru (NC kanan kosong!)" },
+          { tag: "KAWAT", color: "#1e293b", text: "Kabel Hitam (-) Pompa Celup → Baut (-) Jack Adaptor 5V" }
+        ],
+        instructions: [
+          "TES MEJA DULU (Adaptor pompa jangan dicolok ke listrik): colok kabel Micro-USB dari ESP32 langsung ke port USB laptop (jangan lewat hub USB).",
+          "Pastikan lampu merah PWR di Relay menyala, lalu kabari di chat untuk tes Serial Monitor 115200 baud & tes klik Relay (perintah 'low').",
+          "JIKA MAU DEMO POMPA AIR FISIK: pasang kabel (+) Jack Adaptor ke baut tengah COM Relay, kabel Merah (+) Pompa ke baut kiri NO Relay, dan kabel Hitam (-) Pompa ke baut (-) Jack Adaptor. Wajib rendam pompa di dalam air tandon sebelum mencolok adaptor!"
+        ]
+      }
+    ];
+
+    const OPT_STEP = {
+      id: 6,
+      tab: "6. +Soil/DHT",
+      badge: "Langkah 6 (Opsional) • Jika Ada Soil / DHT Pengganti yang Sehat",
+      title: "Tambahan Opsional: Soil Moisture (D34) & DHT22/DHT11 (D4)",
+      summary: "Hanya dipasang JIKA kamu punya unit Soil / DHT yang sehat. Jangan pasang unit Soil yang raw=0 atau DHT yang rusak agar tegangan 3,3V tetap bersih!",
+      cam: { target: [-0.8, 0.9, 1.8], spherical: [15.5, 0.70, 0.12] },
+      focus: ["soil", "dht", "esp32", "bb"],
+      alert: {
+        type: "warn",
+        text: "Jika tidak dipasang fisik, biarkan D34 & D4 kosong — sesuai Rules Bab 4 Poin 3, data Soil & Suhu disuplai lewat Mode Simulasi Realistis sementara LDR, HC-SR04, & Relay jalan fisik 100%!"
+      },
+      wires: [
+        { tag: "SOIL", color: "#f8fafc", text: "Soil Merah (VCC) → Merah (+) Atas | Hitam (GND) → Biru (-) Atas | Kuning (AOUT) → D34 luar (S)" },
+        { tag: "DHT", color: "#06b6d4", text: "DHT (+) VCC → Merah (+) Atas | (-) GND → Biru (-) Atas | OUT → D4 kanan luar (S)" }
+      ],
+      instructions: [
+        "Soil v2.0 sehat: Merah → Rel MERAH (+) ATAS (3,3V), Hitam → Rel BIRU (-) ATAS (GND), Kuning → D34 baris paling LUAR (S).",
+        "DHT22/DHT11 sehat: pastikan kutub (+) & (-) TIDAK TERBALIK! (+) → Rel MERAH (+) ATAS (3,3V), (-) → Rel BIRU (-) ATAS (GND), OUT → D4 kanan baris paling LUAR (S)."
+      ]
+    };
+
+    // =========================================================================
+    // THREE.JS SCENE SETUP
+    // =========================================================================
+    const canvas = document.getElementById('canvas3d');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1120);
+
+    const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 150);
+    scene.add(new THREE.AmbientLight(0xe2e8f0, 0.96));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.12);
+    dirLight.position.set(10, 18, 12);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    const desk = new THREE.Mesh(
+      new THREE.BoxGeometry(27, 0.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0x3b2e23, roughness: 0.92 })
+    );
+    desk.position.set(1.0, -0.1, 1.0);
+    desk.receiveShadow = true;
+    scene.add(desk);
+
+    function makeTex(w, h, fn) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      fn(c.getContext('2d'), w, h);
+      const t = new THREE.CanvasTexture(c);
+      t.anisotropy = 4;
+      return t;
+    }
+
+    const comps = {};
+    const labels = [];
+    const labelsLayer = document.getElementById('labels-layer');
+    function regComp(id, obj, minStep, labelText, labelPos, isOpt = false) {
+      obj.userData = { minStep, isOpt };
+      scene.add(obj);
+      comps[id] = obj;
+      const el = document.createElement('div');
+      el.className = 'label-3d';
+      el.textContent = labelText;
+      labelsLayer.appendChild(el);
+      labels.push({ id, el, pos: labelPos });
+    }
+
+    const hdrMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+    const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+
+    // =========================================================================
+    // 1. ESP32 + EXPANSION BOARD (1:1 WITH USER'S BOARD)
+    // =========================================================================
+    const espGrp = new THREE.Group();
+    const EX_X = -4.5, EX_Z = -0.2, EX_W = 6.2, EX_D = 6.8;
+    const LEFT_PINS = ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13'];
+    const RIGHT_PINS = ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'D17', 'D16', 'D4', 'D2', 'D15'];
+    const TW = 768, TH = 840;
+    const expRowZ = (idx) => (EX_Z - EX_D / 2) + ((84 + idx * 34) / TH) * EX_D;
+
+    const expTex = makeTex(TW, TH, (ctx, w, h) => {
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 4; ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.font = 'bold 20px monospace';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText('S  V', 110, 46);
+      ctx.fillText('V  S', w - 178, 46);
+
+      LEFT_PINS.forEach((lbl, i) => {
+        ctx.fillStyle = ['D35', 'D26', 'D34'].includes(lbl) ? '#fde047' : '#94a3b8';
+        ctx.fillText(lbl, 22, 90 + i * 34);
+      });
+      RIGHT_PINS.forEach((lbl, i) => {
+        ctx.fillStyle = ['D18', 'D5', 'D4'].includes(lbl) ? '#fde047' : '#94a3b8';
+        ctx.fillText(lbl, w - 76, 90 + i * 34);
+      });
+
+      // 4x2 GND (front/outer) | 5V/3V (back/inner) block
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
+      ctx.strokeRect(18, 526, 134, 122);
+      ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 20px monospace';
+      ctx.fillText('GND', 24, 594);
+      ctx.fillStyle = '#64748b'; ctx.font = 'bold 14px monospace';
+      ctx.fillText('5V', 114, 558);
+      ctx.fillText('3V', 114, 622);
+
+      // 1x3 JUMP header directly above USB-C: 5V | V | 3.3V
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+      ctx.strokeRect(114, 676, 108, 30);
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 18px monospace';
+      ctx.fillText('JUMP', 128, 730);
+      ctx.font = 'bold 15px monospace';
+      ctx.fillStyle = '#fdba74'; ctx.fillText('5V', 120, 670);
+      ctx.fillStyle = '#94a3b8'; ctx.fillText('V', 162, 670);
+      ctx.fillStyle = '#fca5a5'; ctx.fillText('3.3V', 184, 670);
+      ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 17px monospace';
+      ctx.fillText('RPW-LED', 20, 758);
+      ctx.fillText('DC6.5-16V', w - 165, 698);
+    });
+
+    const expBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(EX_W, 0.3, EX_D),
+      [
+        new THREE.MeshStandardMaterial({ color: 0x0f172a }),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a }),
+        new THREE.MeshStandardMaterial({ map: expTex, roughness: 0.45 }),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a }),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a }),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a })
+      ]
+    );
+    expBoard.position.set(EX_X, 0.2, EX_Z);
+    espGrp.add(expBoard);
+
+    const espDev = new THREE.Mesh(
+      new THREE.BoxGeometry(2.75, 0.24, 5.1),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35 })
+    );
+    espDev.position.set(EX_X, 0.88, EX_Z - 0.65);
+    espGrp.add(espDev);
+
+    const rf = new THREE.Mesh(
+      new THREE.BoxGeometry(1.85, 0.2, 1.85),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7, roughness: 0.25 })
+    );
+    rf.position.set(EX_X, 1.08, EX_Z - 1.75);
+    espGrp.add(rf);
+
+    const microUsb = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.24, 0.5), silverMat);
+    microUsb.position.set(EX_X, 1.02, EX_Z + 1.85);
+    espGrp.add(microUsb);
+
+    const usbc = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.28, 0.6), silverMat);
+    usbc.position.set(EX_X - 1.65, 0.48, EX_Z + 3.15);
+    espGrp.add(usbc);
+
+    const jumpHdr = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.26, 0.24), hdrMat);
+    jumpHdr.position.set(EX_X - 1.72, 0.46, EX_Z + 2.22);
+    espGrp.add(jumpHdr);
+    [-0.27, 0, 0.27].forEach(dx => {
+      const jp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.34, 8), silverMat);
+      jp.position.set(EX_X - 1.72 + dx, 0.66, EX_Z + 2.22);
+      espGrp.add(jp);
+    });
+
+    const rpwLed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.10, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.4 })
+    );
+    rpwLed.position.set(EX_X - 2.65, 0.42, EX_Z + 2.75);
+    espGrp.add(rpwLed);
+
+    // Show both Outer (S) and Inner (V) pins clearly
+    for (let i = 0; i < 13; i++) {
+      [-2.15, -1.82, 1.82, 2.15].forEach(dx => {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.34, 8), silverMat);
+        p.position.set(EX_X + dx, 0.72, expRowZ(i));
+        espGrp.add(p);
+      });
+    }
+    // 4x2 GND block pins
+    [13.6, 14.1, 14.6, 15.1].forEach(idx => {
+      [-2.15, -1.82].forEach(dx => {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.34, 8), silverMat);
+        p.position.set(EX_X + dx, 0.72, expRowZ(idx));
+        espGrp.add(p);
+      });
+    });
+
+    const ESP_P = {
+      D34: new THREE.Vector3(EX_X - 2.15, 0.74, expRowZ(3)),
+      D35: new THREE.Vector3(EX_X - 2.15, 0.74, expRowZ(4)),
+      D26: new THREE.Vector3(EX_X - 2.15, 0.74, expRowZ(8)),
+      GND: new THREE.Vector3(EX_X - 2.15, 0.74, expRowZ(14.1)),
+      J5V: new THREE.Vector3(EX_X - 1.99, 0.72, EX_Z + 2.22),
+      J33: new THREE.Vector3(EX_X - 1.45, 0.72, EX_Z + 2.22),
+      D18: new THREE.Vector3(EX_X + 2.15, 0.74, expRowZ(6)),
+      D5:  new THREE.Vector3(EX_X + 2.15, 0.74, expRowZ(7)),
+      D4:  new THREE.Vector3(EX_X + 2.15, 0.74, expRowZ(10))
+    };
+    regComp("esp32", espGrp, 0, "ESP32 + Expansion Board (Pakai Baris LUAR S)", new THREE.Vector3(EX_X, 1.55, EX_Z - 1.4));
+
+    // =========================================================================
+    // 2. BREADBOARD 830-POINT (1:1 WITH USER'S RAILS & HOLE COUNT)
+    // =========================================================================
+    const bbGrp = new THREE.Group();
+    const BB_X = 5.5, BB_Z = -0.6, BB_W = 11.4, BB_D = 3.9;
+    const BB_TW = 2048, BB_TH = 720, BB_PAD = 110, BB_STEP = 29.5;
+    const BB_Y = {
+      rail3v3: 50, railGndT: 88,
+      a: 172, b: 206, c: 240, d: 274, e: 308,
+      f: 412, g: 446, h: 480, i: 514, j: 548,
+      rail5v: 632, railGndB: 670
+    };
+    const BB_RAIL_COLS = new Set();
+    for (let s = 3; s <= 57; s += 6) for (let o = 0; o < 5; o++) BB_RAIL_COLS.add(s + o);
+
+    const bbTex = makeTex(BB_TW, BB_TH, (ctx, w, h) => {
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, 332, w, 56);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(58, 22, w - 116, 8); ctx.fillRect(58, 602, w - 116, 8);
+      ctx.fillStyle = '#2563eb'; ctx.fillRect(58, 111, w - 116, 8); ctx.fillRect(58, 691, w - 116, 8);
+
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText('+ 3,3V', 14, 58); ctx.fillText('+ 3,3V', w - 94, 58);
+      ctx.fillText('+ 5V', 14, 640); ctx.fillText('+ 5V', w - 82, 640);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillText('- GND', 14, 96); ctx.fillText('- GND', w - 90, 96);
+      ctx.fillText('- GND', 14, 678); ctx.fillText('- GND', w - 90, 678);
+
+      ctx.font = 'bold 20px monospace';
+      for (let col = 1; col <= 63; col++) {
+        const cx = BB_PAD + (col - 1) * BB_STEP;
+        const tp = col - 2, bp = 62 - col;
+        ctx.fillStyle = '#475569';
+        if (tp >= 0 && tp <= 60 && tp % 5 === 0) ctx.fillText(String(tp), cx - (tp >= 10 ? 11 : 6), 146);
+        if (bp >= 0 && bp <= 60 && bp % 5 === 0) ctx.fillText(String(bp), cx - (bp >= 10 ? 11 : 6), 584);
+        ctx.fillStyle = '#0f172a';
+        if (BB_RAIL_COLS.has(col)) {
+          ctx.fillRect(cx - 6, BB_Y.rail3v3 - 6, 12, 12);
+          ctx.fillRect(cx - 6, BB_Y.railGndT - 6, 12, 12);
+          ctx.fillRect(cx - 6, BB_Y.rail5v - 6, 12, 12);
+          ctx.fillRect(cx - 6, BB_Y.railGndB - 6, 12, 12);
+        }
+        ['a','b','c','d','e','f','g','h','i','j'].forEach(r => ctx.fillRect(cx - 6, BB_Y[r] - 6, 12, 12));
+      }
+    });
+
+    const bbMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(BB_W, 0.72, BB_D),
+      [
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
+        new THREE.MeshStandardMaterial({ map: bbTex, roughness: 0.45 }),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+      ]
+    );
+    bbMesh.position.set(BB_X, 0.36, BB_Z);
+    bbGrp.add(bbMesh);
+    regComp("bb", bbGrp, 0, "Breadboard 830 (Merah + di Atas, Biru - di Bawah)", new THREE.Vector3(BB_X, 1.35, BB_Z + 1.6));
+
+    const BOT_ZONES = new Set(['f','g','h','i','j','rail5v','railGndB']);
+    function bbHole(num, zone) {
+      const phys = BOT_ZONES.has(zone) ? (62 - num) : (2 + num);
+      const cx = BB_PAD + (phys - 1) * BB_STEP;
+      const cy = BB_Y[zone];
+      return new THREE.Vector3(
+        (BB_X - BB_W / 2) + (cx / BB_TW) * BB_W,
+        0.72,
+        (BB_Z - BB_D / 2) + (cy / BB_TH) * BB_D
+      );
+    }
+
+    // 3x 1kΩ Resistors (Step 4)
+    const resGrp = new THREE.Group();
+    function buildRes(p1, p2) {
+      const lift = 0.48;
+      const t1 = new THREE.Vector3(p1.x, p1.y + lift, p1.z);
+      const t2 = new THREE.Vector3(p2.x, p2.y + lift, p2.z);
+      const leadMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85 });
+      [p1, p2].forEach(p => {
+        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, lift, 8), leadMat);
+        l.position.set(p.x, p.y + lift / 2, p.z);
+        resGrp.add(l);
+      });
+      const dirV = new THREE.Vector3().subVectors(t2, t1);
+      const len = dirV.length();
+      const mid = new THREE.Vector3().addVectors(t1, t2).multiplyScalar(0.5);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirV.clone().normalize());
+      const span = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, len, 8), leadMat);
+      span.position.copy(mid); span.quaternion.copy(q); resGrp.add(span);
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, Math.min(0.85, len * 0.65), 14),
+        new THREE.MeshStandardMaterial({ color: 0xe7cba9, roughness: 0.35 })
+      );
+      body.position.copy(mid); body.quaternion.copy(q); resGrp.add(body);
+    }
+    buildRes(bbHole(10, 'c'), bbHole(15, 'c'));
+    buildRes(bbHole(15, 'd'), bbHole(20, 'd'));
+    buildRes(bbHole(20, 'b'), bbHole(25, 'b'));
+    regComp("res_hc", resGrp, 99, "3× Resistor 1 kΩ (ke-12, 17, 22, 27 dari kiri)", bbHole(17, 'c').clone().add(new THREE.Vector3(0, 0.95, 0)));
+
+    // =========================================================================
+    // 3. MODULES: LDR (Step 2), RELAY + PUMP/ADAPTOR (Step 3 & 5), HC-SR04 (Step 4)
+    // =========================================================================
+    function buildSimpleMod(id, step, x, z, w, d, hex, labelText, pinNames, isOpt = false) {
+      const grp = new THREE.Group();
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.16, d),
+        new THREE.MeshStandardMaterial({ color: hex, roughness: 0.45 })
+      );
+      pcb.position.set(x, 0.22, z);
+      grp.add(pcb);
+      const pins = {};
+      const sp = 0.32;
+      const sx = x - ((pinNames.length - 1) * sp) / 2;
+      pinNames.forEach((nm, i) => {
+        const px = sx + i * sp;
+        const pz = z - d / 2 - 0.1;
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.35, 8), silverMat);
+        p.rotation.x = Math.PI / 2;
+        p.position.set(px, 0.22, pz);
+        grp.add(p);
+        pins[nm] = new THREE.Vector3(px, 0.22, pz - 0.12);
+      });
+      regComp(id, grp, step, labelText, new THREE.Vector3(x, 0.9, z), isOpt);
+      return pins;
+    }
+
+    const LDR_P = buildSimpleMod("ldr", 2, 3.2, 4.1, 1.25, 2.1, 0x0284c7, "LDR 4-Pin (VCC | GND | DO | AO)", ['VCC', 'GND', 'DO', 'AO']);
+    const HC_P  = buildSimpleMod("hc", 4, 4.2, -4.4, 2.5, 1.2, 0x0369a1, "HC-SR04 (VCC | TRIG | ECHO | GND)", ['VCC', 'TRIG', 'ECHO', 'GND']);
+
+    // Optional Soil & DHT
+    const SOIL_P = buildSimpleMod("soil", 6, -7.9, 2.6, 1.1, 3.1, 0x111827, "Soil v2.0 (Opsional)", ['GND', 'VCC', 'AOUT'], true);
+    const DHT_P  = buildSimpleMod("dht", 6, 0.1, 4.1, 1.3, 1.9, 0xf8fafc, "DHT22/11 (Opsional: + | OUT | -)", ['VCC', 'OUT', 'GND'], true);
+
+    // Exact 1:1 Songle 5V Relay (Step 3)
+    const relayGrp = new THREE.Group();
+    const RX = -4.5, RZ = 4.9;
+    const rTex = makeTex(256, 400, (ctx, cw, ch) => {
+      ctx.fillStyle = '#0f3f7a'; ctx.fillRect(0, 0, cw, ch);
+      ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 4; ctx.strokeRect(6, 6, cw - 12, ch - 12);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 26px monospace';
+      ctx.fillText('IN', 58, 62); ctx.fillText('GND', 104, 62); ctx.fillText('VCC', 162, 62);
+      ctx.font = 'bold 18px monospace';
+      ctx.fillStyle = '#fca5a5'; ctx.fillText('PWR', 14, 96);
+      ctx.fillStyle = '#86efac'; ctx.fillText('SW', 210, 96);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 24px monospace';
+      ctx.fillText('NO', 40, 380); ctx.fillText('COM', 106, 380); ctx.fillText('NC', 184, 380);
+    });
+    const rSide = new THREE.MeshStandardMaterial({ color: 0x0f3f7a, roughness: 0.45 });
+    const rPcb = new THREE.Mesh(
+      new THREE.BoxGeometry(1.95, 0.16, 3.1),
+      [rSide, rSide, new THREE.MeshStandardMaterial({ map: rTex, roughness: 0.45 }), rSide, rSide, rSide]
+    );
+    rPcb.position.set(RX, 0.22, RZ);
+    relayGrp.add(rPcb);
+
+    const cube = new THREE.Mesh(
+      new THREE.BoxGeometry(1.28, 1.12, 1.45),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 })
+    );
+    cube.position.set(RX, 0.85, RZ + 0.15);
+    relayGrp.add(cube);
+
+    const tb = new THREE.Mesh(
+      new THREE.BoxGeometry(1.75, 0.72, 0.65),
+      new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 })
+    );
+    tb.position.set(RX, 0.62, RZ + 1.18);
+    relayGrp.add(tb);
+    [-0.55, 0, 0.55].forEach(dx => {
+      const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 12), silverMat);
+      sc.position.set(RX + dx, 1.0, RZ + 1.18);
+      relayGrp.add(sc);
+    });
+
+    const ledRed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.4 })
+    );
+    ledRed.position.set(RX - 0.68, 0.42, RZ - 1.12);
+    relayGrp.add(ledRed);
+
+    const ledGreen = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 0.85 })
+    );
+    ledGreen.position.set(RX + 0.68, 0.42, RZ - 1.12);
+    relayGrp.add(ledGreen);
+
+    const RELAY_P = {
+      NO:  new THREE.Vector3(RX - 0.55, 0.72, RZ + 1.48),
+      COM: new THREE.Vector3(RX,        0.72, RZ + 1.48),
+      NC:  new THREE.Vector3(RX + 0.55, 0.72, RZ + 1.48)
+    };
+    [['IN', -0.34], ['GND', 0], ['VCC', 0.34]].forEach(([nm, dx]) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.42, 8), silverMat);
+      p.position.set(RX + dx, 0.48, RZ - 1.32);
+      relayGrp.add(p);
+      RELAY_P[nm] = new THREE.Vector3(RX + dx, 0.68, RZ - 1.32);
+    });
+    regComp("relay", relayGrp, 3, "Relay 5V: IN (Merah) | GND | VCC (Ijo)", new THREE.Vector3(RX, 1.72, RZ));
+
+    // Pump + Adaptor DC Jack (Step 5)
+    const pumpGrp = new THREE.Group();
+    const jack = new THREE.Mesh(
+      new THREE.BoxGeometry(1.1, 0.55, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 })
+    );
+    jack.position.set(-2.2, 0.35, 7.2);
+    pumpGrp.add(jack);
+    const pumpBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.65, 0.65, 1.5, 18),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+    );
+    pumpBody.position.set(-7.2, 0.75, 6.8);
+    pumpGrp.add(pumpBody);
+    const ADP_POS = new THREE.Vector3(-2.45, 0.55, 6.6);
+    const ADP_NEG = new THREE.Vector3(-1.95, 0.55, 6.6);
+    const PUMP_POS = new THREE.Vector3(-6.9, 1.3, 6.6);
+    const PUMP_NEG = new THREE.Vector3(-7.4, 1.3, 6.9);
+    regComp("pump", pumpGrp, 5, "Pompa Celup + Jack Adaptor 5V", new THREE.Vector3(-4.8, 1.65, 7.1));
+
+    // =========================================================================
+    // 4. WIRES BY STEP
+    // =========================================================================
+    const allWires = [];
+    function addWire(step, p1, p2, hex, arc = 1.4, isOpt = false) {
+      const m1 = p1.clone().lerp(p2, 0.3);
+      const m2 = p1.clone().lerp(p2, 0.7);
+      m1.y = Math.max(p1.y, p2.y) + arc;
+      m2.y = Math.max(p1.y, p2.y) + arc;
+      const curve = new THREE.CatmullRomCurve3([p1, m1, m2, p2]);
+      const mat = new THREE.MeshStandardMaterial({
+        color: hex, roughness: 0.35,
+        emissive: new THREE.Color(hex), emissiveIntensity: 0
+      });
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.058, 8, false), mat);
+      scene.add(mesh);
+      allWires.push({ step, mat, mesh, isOpt });
+    }
+
+    // Step 1: 4 Power wires
+    addWire(1, ESP_P.J33, bbHole(1, 'rail3v3'), 0xef4444, 1.3);
+    addWire(1, ESP_P.J5V, bbHole(59, 'rail5v'), 0xf97316, 1.6);
+    addWire(1, ESP_P.GND, bbHole(2, 'railGndT'), 0x334155, 1.1);
+    addWire(1, bbHole(28, 'railGndT'), bbHole(35, 'railGndB'), 0x334155, 0.7);
+
+    // Step 2: 3 LDR wires
+    addWire(2, LDR_P.VCC, bbHole(20, 'rail3v3'), 0xef4444, 1.7);
+    addWire(2, LDR_P.GND, bbHole(20, 'railGndT'), 0x334155, 1.5);
+    addWire(2, LDR_P.AO,  ESP_P.D35, 0xa855f7, 2.0);
+
+    // Step 3: 3 Relay control wires
+    addWire(3, RELAY_P.IN,  bbHole(55, 'f'), 0x10b981, 1.4);
+    addWire(3, bbHole(50, 'f'), ESP_P.D26, 0x10b981, 1.4);
+    { const led = new THREE.Group();
+      const a = bbHole(55,'h'), k = bbHole(50,'h');
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28,16,12), new THREE.MeshStandardMaterial({color:0xfacc15, emissive:0xfacc15, emissiveIntensity:0.6}));
+      bulb.position.copy(a.clone().lerp(k,0.5)).add(new THREE.Vector3(0,0.45,0));
+      led.add(bulb);
+      [[a,0xfbbf24],[k,0x94a3b8]].forEach(([h,c])=>{ const l=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.45,6), new THREE.MeshStandardMaterial({color:c})); l.position.copy(h).add(new THREE.Vector3(0,0.2,0)); led.add(l); });
+      scene.add(led);
+      regComp("led", led, 3, "LED Kuning: panjang(+) 55h | pendek(-) 50h", bulb.position.clone().add(new THREE.Vector3(0,0.7,0))); }
+    addWire(3, RELAY_P.GND, bbHole(57, 'railGndB'), 0x334155, 1.1);
+    addWire(3, RELAY_P.VCC, bbHole(57, 'rail5v'), 0xf97316, 1.3);
+
+    // Step 4: 6 HC-SR04 + divider wires
+        addWire(4, HC_P.ECHO, ESP_P.D18, 0xeab308, 1.8);
+    addWire(4, HC_P.TRIG, ESP_P.D5, 0x38bdf8, 1.9);
+    addWire(4, HC_P.VCC, bbHole(58, 'rail3v3'), 0xf97316, 2.1);
+    addWire(4, HC_P.GND, bbHole(5, 'railGndT'), 0x334155, 1.6);
+
+    // Step 5: 3 Pump + Adaptor screw wires
+    addWire(5, ADP_POS, RELAY_P.COM, 0xdc2626, 0.7);
+    addWire(5, RELAY_P.NO, PUMP_POS, 0xf43f5e, 0.9);
+    addWire(5, PUMP_NEG, ADP_NEG, 0x1e293b, 0.8);
+
+    // Step 6 (Optional): Soil & DHT
+    addWire(6, SOIL_P.VCC, bbHole(7, 'rail3v3'), 0xef4444, 1.9, true);
+    addWire(6, SOIL_P.GND, bbHole(7, 'railGndT'), 0x334155, 1.7, true);
+    addWire(6, SOIL_P.AOUT, ESP_P.D34, 0xf8fafc, 1.5, true);
+    addWire(6, DHT_P.VCC, bbHole(15, 'rail3v3'), 0xef4444, 1.6, true);
+    addWire(6, DHT_P.GND, bbHole(15, 'railGndT'), 0x334155, 1.4, true);
+    addWire(6, DHT_P.OUT, ESP_P.D4, 0x06b6d4, 1.8, true);
+
+    // =========================================================================
+    // 5. UI STATE & CAMERA CONTROLS
+    // =========================================================================
+    let curStep = 0;
+    let progressive = true;
+    let showOpt = false;
+    let showLabels = true;
+
+    let curTarget = new THREE.Vector3(1.0, 0.8, 0.4);
+    let curSph = new THREE.Spherical(21, 0.72, 0.10);
+    let goalTarget = curTarget.clone();
+    let goalSph = curSph.clone();
+
+    const CAM_PRESETS = {
+      all:   { target: [1.0, 0.8, 0.4], spherical: [21, 0.72, 0.10] },
+      power: { target: [-5.4, 0.8, 2.0], spherical: [6.8, 0.56, 0.12] },
+      ldr:   { target: [0.8, 0.9, 1.8], spherical: [13.5, 0.68, 0.12] },
+      relay: { target: [-4.5, 0.8, 4.7], spherical: [7.5, 0.62, 0.04] },
+      hc:    { target: [3.6, 1.0, -1.6], spherical: [8.0, 0.64, 0.04] }
+    };
+
+    function getSteps() {
+      return showOpt ? [...BASE_STEPS, OPT_STEP] : BASE_STEPS;
+    }
+    function focusCam(c) {
+      goalTarget.set(...c.target);
+      goalSph.set(...c.spherical);
+    }
+
+    const stepNav = document.getElementById('step-nav');
+    const panelBody = document.getElementById('panel-body');
+    const topSub = document.getElementById('top-sub');
+    const stepCount = document.getElementById('step-count');
+
+    function applyVis() {
+      const steps = getSteps();
+      const s = steps[curStep];
+      Object.entries(comps).forEach(([id, obj]) => {
+        if (obj.userData.isOpt && !showOpt) { obj.visible = false; return; }
+        obj.visible = progressive ? (obj.userData.minStep <= s.id) : true;
+      });
+      allWires.forEach(w => {
+        if (w.isOpt && !showOpt) { w.mesh.visible = false; return; }
+        w.mesh.visible = progressive ? (w.step <= s.id) : true;
+      });
+      labels.forEach(lb => {
+        lb.el.classList.toggle('active', s.focus.includes(lb.id));
+      });
+    }
+
+    function renderUI() {
+      const steps = getSteps();
+      if (curStep >= steps.length) curStep = steps.length - 1;
+      const s = steps[curStep];
+      topSub.textContent = `${s.badge}`;
+      stepCount.textContent = `${curStep} / ${steps.length - 1}`;
+
+      stepNav.innerHTML = steps.map((st, idx) =>
+        `<button type="button" class="step-btn ${idx === curStep ? 'active' : (idx < curStep ? 'done' : '')}" data-idx="${idx}">${st.tab}</button>`
+      ).join('');
+      stepNav.querySelectorAll('.step-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          curStep = Number(b.dataset.idx);
+          focusCam(getSteps()[curStep].cam);
+          renderUI();
+        });
+      });
+
+      const cls = s.alert.type === 'danger' ? 'alert-danger' : (s.alert.type === 'ok' ? 'alert-ok' : 'alert-warn');
+      panelBody.innerHTML = `
+        <div class="card">
+          <span class="badge">${s.badge}</span>
+          <h2>${s.title}</h2>
+          <p>${s.summary}</p>
+        </div>
+        <div class="alert ${cls}">${s.alert.text}</div>
+        <div class="card">
+          <h2 style="font-size:13.5px;margin-bottom:8px;">Urutan Tancap Langkah Ini</h2>
+          <ol class="steps">${s.instructions.map(x => `<li>${x}</li>`).join('')}</ol>
+        </div>
+        ${s.wires.length ? `
+          <div class="card">
+            <h2 style="font-size:13.5px;margin-bottom:4px;">Kabel yang Dipasang Sekarang (${s.wires.length})</h2>
+            ${s.wires.map(w => `<div class="wire-item"><span class="swatch" style="background:${w.color}"></span><span><span class="tag">${w.tag}</span>${w.text}</span></div>`).join('')}
+          </div>` : ''}
+      `;
+      applyVis();
+    }
+
+    document.querySelectorAll('[data-cam]').forEach(b => {
+      b.addEventListener('click', () => focusCam(CAM_PRESETS[b.dataset.cam]));
+    });
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      const steps = getSteps();
+      curStep = Math.max(0, curStep - 1);
+      focusCam(steps[curStep].cam); renderUI();
+    });
+    document.getElementById('btn-next').addEventListener('click', () => {
+      const steps = getSteps();
+      curStep = Math.min(steps.length - 1, curStep + 1);
+      focusCam(steps[curStep].cam); renderUI();
+    });
+    document.getElementById('btn-prog').addEventListener('click', (e) => {
+      progressive = !progressive;
+      e.target.classList.toggle('active', progressive);
+      e.target.setAttribute('aria-pressed', String(progressive));
+      e.target.textContent = progressive ? 'Mode Bertahap' : 'Tampilkan Semua';
+      applyVis();
+    });
+    document.getElementById('btn-opt-sensors').addEventListener('click', (e) => {
+      showOpt = !showOpt;
+      e.target.classList.toggle('active', showOpt);
+      e.target.setAttribute('aria-pressed', String(showOpt));
+      if (showOpt) {
+        curStep = getSteps().length - 1;
+        focusCam(OPT_STEP.cam);
+      }
+      renderUI();
+    });
+    document.getElementById('btn-labels').addEventListener('click', (e) => {
+      showLabels = !showLabels;
+      e.target.classList.toggle('active', showLabels);
+      e.target.setAttribute('aria-pressed', String(showLabels));
+      labelsLayer.style.display = showLabels ? 'block' : 'none';
+    });
+
+    // Orbit / Pan / Zoom
+    let dragMode = null, prevX = 0, prevY = 0;
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('pointerdown', e => {
+      dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+      prevX = e.clientX; prevY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => dragMode = null);
+    window.addEventListener('pointermove', e => {
+      if (!dragMode) return;
+      const dx = e.clientX - prevX, dy = e.clientY - prevY;
+      prevX = e.clientX; prevY = e.clientY;
+      if (dragMode === 'orbit') {
+        goalSph.theta -= dx * 0.008;
+        goalSph.phi = Math.max(0.15, Math.min(1.48, goalSph.phi - dy * 0.008));
+      } else {
+        const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+        const fwd = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 2);
+        fwd.y = 0; fwd.normalize();
+        const scale = goalSph.radius * 0.0014;
+        goalTarget.addScaledVector(right, -dx * scale);
+        goalTarget.addScaledVector(fwd, -dy * scale);
+      }
+    });
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      goalSph.radius = Math.max(4, Math.min(34, goalSph.radius * (1 + e.deltaY * 0.001)));
+    }, { passive: false });
+
+    function resize() {
+      const r = canvas.parentElement.getBoundingClientRect();
+      renderer.setSize(r.width, r.height, false);
+      camera.aspect = r.width / Math.max(1, r.height);
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    renderUI();
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      curTarget.lerp(goalTarget, 0.1);
+      curSph.radius += (goalSph.radius - curSph.radius) * 0.1;
+      curSph.phi += (goalSph.phi - curSph.phi) * 0.1;
+      curSph.theta += (goalSph.theta - curSph.theta) * 0.1;
+      camera.position.copy(curTarget).add(new THREE.Vector3().setFromSpherical(curSph));
+      camera.lookAt(curTarget);
+
+      const activeId = getSteps()[curStep].id;
+      allWires.forEach(w => {
+        if (!w.mesh.visible) return;
+        const isCurrent = progressive && w.step === activeId;
+        w.mat.emissiveIntensity = isCurrent ? (0.42 + 0.38 * Math.sin(t * 5.5)) : 0.0;
+        w.mat.opacity = (!progressive || w.step === activeId) ? 1.0 : 0.48;
+        w.mat.transparent = (progressive && w.step < activeId);
+      });
+
+      if (showLabels) {
+        const rect = canvas.getBoundingClientRect();
+        labels.forEach(lb => {
+          const obj = comps[lb.id];
+          if (!obj || !obj.visible) { lb.el.style.display = 'none'; return; }
+          const p = lb.pos.clone().project(camera);
+          if (p.z > 1) { lb.el.style.display = 'none'; return; }
+          lb.el.style.display = 'block';
+          lb.el.style.left = ((p.x * 0.5 + 0.5) * rect.width) + 'px';
+          lb.el.style.top = ((-p.y * 0.5 + 0.5) * rect.height) + 'px';
+        });
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+  })();
+  </script>
+</body>
+</html>
