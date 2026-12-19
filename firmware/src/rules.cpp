@@ -6,7 +6,8 @@ RuleDecision RuleEngine::evaluate(const SensorSnapshot& s,
                                   unsigned long pumpStartedMs,
                                   unsigned long pumpTargetDurationMs,
                                   unsigned long lastWaterFinishedMs,
-                                  unsigned long nowMs) {
+                                  unsigned long nowMs,
+                                  bool checkSoilTarget) {
     RuleDecision d{};
 
     // 1. Pengaman tandon kosong (prioritas tertinggi)
@@ -40,7 +41,7 @@ RuleDecision RuleEngine::evaluate(const SensorSnapshot& s,
         status_ = "watering";
         unsigned long elapsed = nowMs - pumpStartedMs;
         unsigned long maxMs = static_cast<unsigned long>(cfg.maxWaterSec) * 1000UL;
-        if (elapsed >= pumpTargetDurationMs || elapsed >= maxMs || s.soilPct >= cfg.soilTarget) {
+        if (elapsed >= pumpTargetDurationMs || elapsed >= maxMs || (checkSoilTarget && s.soilPct >= cfg.soilTarget)) {
             d.kind = RuleDecisionKind::STOP_WATER;
             d.message = "Penyiraman selesai.";
         }

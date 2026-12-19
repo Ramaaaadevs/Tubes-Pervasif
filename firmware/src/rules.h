@@ -41,7 +41,8 @@ public:
                           unsigned long pumpStartedMs,
                           unsigned long pumpTargetDurationMs,
                           unsigned long lastWaterFinishedMs,
-                          unsigned long nowMs);
+                          unsigned long nowMs,
+                          bool checkSoilTarget = true);
     const char* statusText() const { return status_; }
 
 private:

@@ -16,6 +16,9 @@
 #ifndef RELAY_ACTIVE_LOW
 #define RELAY_ACTIVE_LOW true
 #endif
+#ifndef SIMULATE_SOIL_DHT
+#define SIMULATE_SOIL_DHT true
+#endif
 
 namespace {
 CalibrationConfig g_cal;
@@ -36,8 +39,14 @@ unsigned long g_lastAlertPubMs = 0;
 RuleDecisionKind g_lastAlertKind = RuleDecisionKind::NONE;
 
 void setRelayHardware(bool turnOn) {
-    int level = RELAY_ACTIVE_LOW ? (turnOn ? LOW : HIGH) : (turnOn ? HIGH : LOW);
-    digitalWrite(PIN_RELAY, level);
+    // Relay PNP 5V + GPIO 3.3V: HIGH tidak cukup mematikan relay.
+    // ON = OUTPUT LOW; OFF = INPUT (pin mengambang / open-drain).
+    if (turnOn) {
+        pinMode(PIN_RELAY, OUTPUT);
+        digitalWrite(PIN_RELAY, LOW);
+    } else {
+        pinMode(PIN_RELAY, INPUT);
+    }
 }
 
 long currentUnixTs() {
@@ -177,14 +186,15 @@ void handleSerialCommand() {
     cmd.toLowerCase();
 
     if (cmd == "low") {
+        pinMode(PIN_RELAY, OUTPUT);
         digitalWrite(PIN_RELAY, LOW);
         Serial.println("[RELAY] GPIO26 -> LOW (uji 3 dtk)");
         delay(3000);
         setRelayHardware(g_pumpOn);
         Serial.println("[RELAY] Kembali ke status normal");
     } else if (cmd == "high") {
-        digitalWrite(PIN_RELAY, HIGH);
-        Serial.println("[RELAY] GPIO26 -> HIGH");
+        pinMode(PIN_RELAY, INPUT);
+        Serial.println("[RELAY] GPIO26 -> floating (OFF)");
     } else if (cmd.startsWith("water ")) {
         int dur = cmd.substring(6).toInt();
         startPump(dur > 0 ? dur : 5, "manual");
@@ -217,7 +227,6 @@ void setup() {
     Serial.begin(115200);
     delay(400);
 
-    pinMode(PIN_RELAY, OUTPUT);
     setRelayHardware(false);
     pinMode(PIN_LED, OUTPUT);
     digitalWrite(PIN_LED, LOW);
@@ -261,10 +270,31 @@ void loop() {
         }
 
         g_lastSnap = sensorsReadAll(g_cal);
+#if SIMULATE_SOIL_DHT
+        // Soil v2.0 & DHT22 fisik rusak/dilepas -> simulasi realistis (LDR & HC-SR04 tetap fisik asli)
+        static float s_simSoilPct = 42.0f;
+        if (g_pumpOn) {
+            s_simSoilPct = min(75.0f, s_simSoilPct + 3.0f);
+        } else if (s_simSoilPct > 42.0f) {
+            s_simSoilPct = max(42.0f, s_simSoilPct - 0.5f);
+        }
+        g_lastSnap.soilPct = s_simSoilPct;
+        g_lastSnap.soilRaw = static_cast<int>(roundf(
+            g_cal.soilDryRaw + (s_simSoilPct / 100.0f) * (g_cal.soilWetRaw - g_cal.soilDryRaw)));
+        g_lastSnap.soilValid = true;
+        if (!g_lastSnap.dhtValid) {
+            float wave = sinf(now / 60000.0f) * 0.4f;
+            float lightRatio = g_lastSnap.ldrValid ? (g_lastSnap.lightPct / 100.0f) : 0.3f;
+            g_lastSnap.tempC = 28.4f + lightRatio * 1.8f + wave;
+            g_lastSnap.humPct = 64.0f - lightRatio * 4.0f - wave;
+            g_lastSnap.dhtValid = true;
+        }
+#endif
         RuleDecision dec = g_engine.evaluate(
             g_lastSnap, g_rules, g_pumpOn,
             g_pumpStartedMs, g_pumpTargetMs,
-            g_lastWaterFinishedMs, now
+            g_lastWaterFinishedMs, now,
+            g_waterTrigger != "manual"
         );
 
         if (dec.kind == RuleDecisionKind::START_WATER) {
