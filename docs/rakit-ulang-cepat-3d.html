@@ -348,59 +348,56 @@
       },
       {
         id: 3,
-        tab: "3. Relay + Pull-up",
-        badge: "Langkah 3 • Aktuator Penyiraman (3 Kabel)",
-        title: "Relay 5V + Resistor 1kΩ Pull-up (kolom 55) → D26",
+        tab: "3. Relay + LED",
+        badge: "Langkah 3 • Aktuator Penyiraman (Relay + 1kΩ + LED Kuning)",
+        title: "Relay 5V + Pull-up 1kΩ + LED Kuning Seri (kolom 40 & 43) → D26",
         summary: "Orientasi Relay fisikmu (baut biru di bawah): Lampu MERAH (PWR) di KIRI = pin IN | TENGAH = pin GND | Lampu HIJAU (SW) di KANAN = pin VCC.",
         cam: { target: [-3.2, 0.8, 3.0], spherical: [12.5, 0.64, 0.08] },
-        focus: ["relay", "esp32", "bb"],
+        focus: ["relay", "led", "esp32", "bb"],
         alert: {
           type: "warn",
-          text: "JANGAN TERBALIK: IN ada di KIRI (sebelah lampu merah), GND di TENGAH, VCC ada di KANAN (sebelah lampu hijau)!"
+          text: "JANGAN TERBALIK: IN ada di KIRI (lampu merah), GND di TENGAH, VCC di KANAN (lampu hijau). Kaki PANJANG (+) LED di 40h, kaki PENDEK (-) di 43h."
         },
         wires: [
-          { tag: "F-M", color: "#10b981", text: "Pin IN Relay (KIRI, lampu merah) → lubang 55f (kolom 55, bawah)" },
-          { tag: "1kΩ", color: "#e7cba9", text: "Resistor 1kΩ (coklat-hitam-merah): kaki 1 → 55g (sekolom IN) | kaki 2 → Rel MERAH bawah (5V). TANPA LED." },
-          { tag: "F-M", color: "#10b981", text: "Lubang 55j (sekolom IN) → Jarum D26 ESP32 (kiri, baris LUAR S, tepat di bawah label D26)" },
+          { tag: "F-M", color: "#10b981", text: "Pin IN Relay (KIRI, lampu merah) → lubang 40f (kolom 40, bawah)" },
+          { tag: "1kΩ", color: "#e7cba9", text: "Resistor 1kΩ (coklat-hitam-merah): kaki 1 → 40g (sekolom IN) | kaki 2 → Rel MERAH bawah (5V)" },
+          { tag: "LED", color: "#facc15", text: "LED Kuning: kaki PANJANG (+) → 40h (sekolom IN) | kaki PENDEK (-) → 43h" },
+          { tag: "F-M", color: "#10b981", text: "Lubang 43j (sekolom kaki pendek LED) → Jarum D26 ESP32 (kiri, baris LUAR S)" },
           { tag: "F-M", color: "#334155", text: "Pin GND Relay (TENGAH) → Rel BIRU (-) paling pinggir BAWAH (GND)" },
           { tag: "F-M", color: "#f97316", text: "Pin VCC Relay (KANAN, sebelah lampu hijau) → Rel MERAH (+) BAWAH (5V)" }
         ],
         instructions: [
           "Hadapkan Relay sehingga 3 baut biru di bawah dan 3 jarum di atas: kiri = lampu merah, kanan = lampu hijau.",
-          "Cabut LED kuning dari breadboard. Kolom 50 kosong.",
-          "Colok pin IN Relay → lubang 55f (breadboard bawah, kolom 55, area F–J).",
-          "Resistor 1 kΩ: satu kaki di 55g, kaki lain ke rel MERAH bawah (5V).",
-          "Kabel dari lubang 55j → jarum D26 ESP32. 55f, 55g, 55j harus satu kolom 55.",
+          "Colok pin IN Relay → lubang 40f (breadboard bawah, area F–J).",
+          "Resistor 1 kΩ: satu kaki di 40g, kaki lain ke Rel MERAH bawah (5V).",
+          "LED Kuning: kaki PANJANG (+) di 40h, kaki PENDEK (-) di 43h (3 lubang ke kanan).",
+          "Kabel dari lubang 43j (sekolom kaki pendek LED) → jarum D26 ESP32 (kiri, baris LUAR S).",
           "Colok pin GND (tengah) → Rel BIRU (-) paling pinggir BAWAH breadboard.",
           "Colok pin VCC (kanan, dekat lampu hijau) → Rel MERAH (+) BAWAH breadboard (5V)."
         ]
       },
       {
         id: 4,
-        tab: "4. HC-SR04 (5)",
-        badge: "Langkah 4 • Sensor Tandon + 3× Resistor 1 kΩ",
-        title: "Pasang 3× Resistor 1 kΩ (Lubang ke-12, 17, 22, 27) & HC-SR04",
-        summary: "Angka cetak 0 di breadboard mulai dari lubang ke-2 dari kiri: 10 = lubang ke-12, 15 = ke-17, 20 = ke-22, 25 = ke-27 dari tepi kiri.",
+        tab: "4. HC-SR04 (4)",
+        badge: "Langkah 4 • Sensor Tandon (Langsung 3,3V Tanpa Resistor)",
+        title: "Pasang HC-SR04 Langsung ke 3,3V, GND, D5, dan D18",
+        summary: "HC-SR04 versi 3,3V–5V (bertuliskan Trig_RX_SCL_I/O & Echo_TX_SDA) bekerja langsung di 3,3V tanpa pembagi tegangan resistor.",
         cam: { target: [2.8, 1.0, -1.5], spherical: [11.5, 0.64, 0.06] },
-        focus: ["hc", "res_hc", "esp32", "bb"],
+        focus: ["hc", "esp32", "bb"],
         alert: {
-          type: "danger",
-          text: "CEK WAJIB: (1) Jumper dari ujung kanan Resistor #3 (25a / ke-27) wajib masuk ke Rel BIRU (-) ATAS, BUKAN Rel Merah! (2) D5 & D18 di sisi kanan ESP32 wajib di baris PALING LUAR (S)!"
+          type: "ok",
+          text: "TANPA RESISTOR: Pastikan D5 & D18 di sisi kanan ESP32 masuk ke baris PALING LUAR (S), dan VCC masuk ke Rel MERAH ATAS (3,3V)."
         },
         wires: [
-          { tag: "3× 1kΩ", color: "#e7cba9", text: "R1: ke-12 (10c) → ke-17 (15c) | R2: ke-17 (15d) → ke-22 (20d) | R3: ke-22 (20b) → ke-27 (25b)" },
-          { tag: "M-M", color: "#334155", text: "Lubang 25a (ke-27 dari kiri, sekolom kaki kanan R3) → Rel BIRU (-) ATAS (GND)" },
-          { tag: "F-F", color: "#eab308", text: "Pin ECHO HC-SR04 → LANGSUNG Jarum D18 kanan ESP32 (baris LUAR / S). TANPA RESISTOR (terbukti jalan)" },
-          { tag: "NOTE", color: "#94a3b8", text: "Resistor 1kΩ TIDAK dipakai untuk HC-SR04 versi 3,3V ini. Cabut semua." },
+          { tag: "F-F", color: "#eab308", text: "Pin ECHO HC-SR04 → LANGSUNG Jarum D18 kanan ESP32 (baris LUAR / S)" },
           { tag: "F-F", color: "#38bdf8", text: "Pin TRIG HC-SR04 → Jarum D5 kanan ESP32 (baris paling LUAR / S)" },
-          { tag: "F-M", color: "#f97316", text: "Pin VCC HC-SR04 → Rel MERAH (+) ATAS (3,3V) | Pin GND HC-SR04 → Rel BIRU (-) ATAS (GND)" }
+          { tag: "F-M", color: "#ef4444", text: "Pin VCC HC-SR04 → Rel MERAH (+) ATAS (3,3V) | Pin GND → Rel BIRU (-) ATAS (GND)" }
         ],
         instructions: [
-          "Pasang 3 resistor 1 kΩ di bagian ATAS breadboard: R1 dari lubang ke-12 (10c) ke ke-17 (15c); R2 dari ke-17 (15d) ke ke-22 (20d); R3 dari ke-22 (20b) ke ke-27 (25b).",
-          "Pasang jumper M-M dari lubang ke-27 (25a) lurus ke Rel BIRU (-) ATAS tepat di atasnya.",
-          "Colok ECHO HC-SR04 → lubang ke-12 (10a). Tarik kabel F-M dari lubang ke-17 (15a) → jarum D18 kanan ESP32 (baris paling LUAR / S).",
-          "Colok TRIG HC-SR04 → jarum D5 kanan ESP32 (baris paling LUAR / S).",
-          "Colok VCC HC-SR04 → Rel MERAH (+) BAWAH (5V), dan GND HC-SR04 → Rel BIRU (-) ATAS (GND). Hadapkan 2 tabung HC-SR04 ke ruang terbuka."
+          "Resistor 1 kΩ tidak dipakai untuk HC-SR04 (cukup 4 kabel F-F / F-M langsung).",
+          "Colok ECHO HC-SR04 → jarum D18 kanan ESP32 (baris paling LUAR / S, urutan ke-7 dari atas).",
+          "Colok TRIG HC-SR04 → jarum D5 kanan ESP32 (baris paling LUAR / S, tepat di bawah D18).",
+          "Colok VCC HC-SR04 → Rel MERAH (+) ATAS (3,3V), dan GND HC-SR04 → Rel BIRU (-) ATAS (GND). Hadapkan 2 tabung ke arah air tandon."
         ]
       },
       {
@@ -413,7 +410,7 @@
         focus: ["relay", "pump", "esp32"],
         alert: {
           type: "ok",
-          text: "Setelah USB dicolok: lampu merah RPW-LED di ESP32 & lampu merah PWR di kiri Relay harus langsung menyala. Ketik 'tes' di chat agar saya cek semua pembacaan & bunyi klik Relay!"
+          text: "Setelah USB dicolok: lampu merah RPW-LED di ESP32 & lampu merah PWR di kiri Relay harus langsung menyala. Buka Serial Monitor 115200 baud untuk cek semua pembacaan & tes klik Relay!"
         },
         wires: [
           { tag: "M-M", color: "#dc2626", text: "Baut (+) Jack Adaptor 5V → Baut TENGAH (COM) Relay biru" },
@@ -422,7 +419,7 @@
         ],
         instructions: [
           "TES MEJA DULU (Adaptor pompa jangan dicolok ke listrik): colok kabel Micro-USB dari ESP32 langsung ke port USB laptop (jangan lewat hub USB).",
-          "Pastikan lampu merah PWR di Relay menyala, lalu kabari di chat untuk tes Serial Monitor 115200 baud & tes klik Relay (perintah 'low').",
+          "Pastikan lampu merah PWR di Relay menyala, lalu cek Serial Monitor 115200 baud & tes klik Relay (ketik perintah 'low').",
           "JIKA MAU DEMO POMPA AIR FISIK: pasang kabel (+) Jack Adaptor ke baut tengah COM Relay, kabel Merah (+) Pompa ke baut kiri NO Relay, dan kabel Hitam (-) Pompa ke baut (-) Jack Adaptor. Wajib rendam pompa di dalam air tandon sebelum mencolok adaptor!"
         ]
       }
@@ -889,17 +886,21 @@
     addWire(2, LDR_P.GND, bbHole(20, 'railGndT'), 0x334155, 1.5);
     addWire(2, LDR_P.AO,  ESP_P.D35, 0xa855f7, 2.0);
 
-    // Step 3: 3 Relay control wires
-    addWire(3, RELAY_P.IN,  bbHole(55, 'f'), 0x10b981, 1.4);
-    addWire(3, bbHole(55, 'j'), ESP_P.D26, 0x10b981, 1.4);
+    // Step 3: Relay + 1kΩ pull-up (40g->5V) + Yellow LED series (40h->43h) -> D26
+    addWire(3, RELAY_P.IN,  bbHole(40, 'f'), 0x10b981, 1.4);
+    addWire(3, bbHole(43, 'j'), ESP_P.D26, 0x10b981, 1.4);
     { const pr = new THREE.Group();
-      const a = bbHole(55,'g'), k = bbHole(55,'rail5v');
+      const a = bbHole(40,'g'), k = bbHole(40,'rail5v');
       const mid = a.clone().lerp(k,0.5).add(new THREE.Vector3(0,0.35,0));
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,Math.max(0.6,a.distanceTo(k)-0.3),12), new THREE.MeshStandardMaterial({color:0xe7cba9}));
       body.rotation.x = Math.PI/2; body.position.copy(mid); pr.add(body);
       [a,k].forEach(h=>{ const l=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.4,6), new THREE.MeshStandardMaterial({color:0xcbd5e1})); l.position.copy(h).add(new THREE.Vector3(0,0.2,0)); pr.add(l); });
+      const la = bbHole(40,'h'), lk = bbHole(43,'h');
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24,14,10), new THREE.MeshStandardMaterial({color:0xfacc15, emissive:0xfacc15, emissiveIntensity:0.65}));
+      bulb.position.copy(la.clone().lerp(lk,0.5)).add(new THREE.Vector3(0,0.45,0)); pr.add(bulb);
+      [[la,0xfbbf24],[lk,0x94a3b8]].forEach(([h,c])=>{ const l=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.45,6), new THREE.MeshStandardMaterial({color:c})); l.position.copy(h).add(new THREE.Vector3(0,0.2,0)); pr.add(l); });
       scene.add(pr);
-      regComp("led", pr, 3, "Resistor 1kΩ Pull-up: 55g → 5V (TANPA LED)", mid.clone().add(new THREE.Vector3(0,0.7,0))); }
+      regComp("led", pr, 3, "1kΩ (40g→5V) + LED Kuning: (+) 40h | (-) 43h", bulb.position.clone().add(new THREE.Vector3(0,0.7,0))); }
     addWire(3, RELAY_P.GND, bbHole(57, 'railGndB'), 0x334155, 1.1);
     addWire(3, RELAY_P.VCC, bbHole(57, 'rail5v'), 0xf97316, 1.3);
 

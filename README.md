@@ -27,3 +27,15 @@ Isi `backend/.env` (`API_KEY`, `TELEGRAM_TOKEN`, `ALLOWED_CHAT_IDS`). Chat ID di
     python -m app.bot                 # bot Telegram (terminal lain)
 
 `mock_api.py` dipakai selama backend asli belum selesai. Kontrak endpoint: `docs/api-contract.md`.
+
+## Mode Operasional Saat Ini (Demo & Simulasi)
+
+- **Sensor Fisik Aktif:** `LDR` (`GPIO35`), `HC-SR04` (`D5`/`D18`, suplai `3,3V` langsung), dan `Relay 5V + Pompa` (`GPIO26` dengan pull-up `1 kΩ` + LED kuning seri di `docs/rakit-ulang-cepat-3d.html`).
+- **Simulasi Realistis (`SIMULATE_SOIL_DHT = true` di `firmware/include/config.h`):** Nilai `soil`, `temp`, dan `hum` disimulasikan di firmware ESP32 karena modul fisik `Soil v2.0` & `DHT22` dilepas. Untuk simulasi penuh tanpa ESP32, gunakan `scripts/simulate.py`.
+- **Menjalankan Backend + Dashboard + Bot (Broker Mosquitto lokal `:1883`):**
+
+      cd backend
+      .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000   # Dashboard di http://127.0.0.1:8000/
+      .venv/bin/python -m app.bot                                 # Terminal lain: Bot Telegram
+
+- Panduan lengkap presentasi & hasil uji: lihat `docs/CHEATSHEET_PRESENTASI.md` dan `docs/test-results.md`.
